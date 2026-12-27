@@ -1,0 +1,7 @@
+* text=auto
+*.stl binary
+*.step -text
+*.3mf binary
+*.kicad_* -text
+*.net -text
+kicad/gerbers/* -text

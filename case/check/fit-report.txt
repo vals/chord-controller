@@ -1,0 +1,19 @@
+OK    board outline [-68.0, 68.0, -37.0, 33.0] matches the case
+OK    5 mounting holes match the screw positions
+OK    15 switch positions match the plate cutouts
+OK    encoder body centre (56.0, 16.5) vs opening centre (56, 16.5); body 12.0 x 11.6, opening (13.2, 13.8)
+OK    beat LED under its hole
+OK    display header J4 centre (-60.0, 19.5) vs case (-60.0, 19.5)
+OK    J1 centre x 14.0 vs opening 14; nose ends 2.6 past board edge, wall outer face is 2.5
+OK    J2 centre x 32.0 vs opening 32; nose ends 2.6 past board edge, wall outer face is 2.5
+OK    USB-C centre x -41.00 vs opening -41; connector ends 1.52 past board edge
+OK    power switch body x -18.3..-9.7, lever tip 3.9 past board edge = 1.4 proud of the wall; slot x (-16.5, -11.5)
+OK    port shutter 1 ends 2.15 mm above the USB-C socket (heights assumed)
+OK    port shutter 2 ends 0.70 mm above the OUT jack nose (heights assumed)
+OK    port shutter 3 ends 0.70 mm above the IN jack nose (heights assumed)
+OK    port shutter 4 ends 0.70 mm above the switch lever (heights assumed)
+OK    reset / light hole at x -47.6 is 6.6 from the XIAO centre line and 1.9 from its USB end (button position not from a drawing)
+OK    reset / light hole at x -34.4 is 6.6 from the XIAO centre line and 1.9 from its USB end (button position not from a drawing)
+OK    3D overlap test of the case parts against the board model: 0 overlap(s)
+OK    jack nose ends -0.1 mm from the wall's outer face (negative = proud)
+OK    USB-C socket face is 1.0 mm inside the wall's outer face; opening (13.0, 7.5)

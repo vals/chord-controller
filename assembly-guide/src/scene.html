@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0;background:#f4f4f0"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Assembly-step scene. Parts are the STLs in case/view (case parts from case.py, board model from the KiCad file
+// via check/check_fit.py). ?c=<json>: {show:[names], hi:[names], dz:{name:mm}, cam:[x,y,z], look:[x,y,z], ground:z, up:-1?, extra:[...]}
+import * as THREE from 'three';import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+const C=JSON.parse(new URLSearchParams(location.search).get('c'));
+const W=innerWidth,H=innerHeight;const r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xf4f4f0);
+const cam=new THREE.PerspectiveCamera(C.fov||26,W/H,1,3000);cam.up.set(0,0,C.up||1);
+sc.add(new THREE.HemisphereLight(0xffffff,0x999990,1.25));
+const s=C.up||1;
+const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(-120,(C.cam[1]>0?220:-160),260*s);d.castShadow=true;d.shadow.mapSize.set(4096,4096);Object.assign(d.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:1,far:900});sc.add(d);
+const d2=new THREE.DirectionalLight(0xffffff,.7);d2.position.set(200,100,150*s);sc.add(d2);
+if(s>0){const g=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.2}));g.position.z=C.ground??-12.6;g.receiveShadow=true;sc.add(g)}
+const HI=0x12b4ff;
+const P={top_plate:[0x2f3338,.05,.65],labels:[0xd9772b,.05,.6],oled_bezel:[0xd9772b,.05,.6],bottom_tray:[0x2f3338,.05,.65],
+ el_pcb:[0x15171a,.1,.45],el_pads:[0xc9a44a,.8,.35],el_switches:[0x4a5058,.05,.5],keycap_bodies:[0xe8e4da,.02,.55],keycap_legends:[0x2f3338,.02,.55],el_sockets:[0x3a3d42,.1,.5],
+ el_xiao:[0x1f2a44,.2,.5],el_usb:[0xb8bcc2,.9,.3],el_jacks:[0x1a1a1a,.1,.5],el_power_switch:[0xb8bcc2,.8,.35],el_chips:[0x101010,.1,.5],el_jst:[0xeeeadc,.02,.6],
+ el_header:[0x101010,.1,.5],el_encoder:[0xa9adb3,.8,.35],el_knob:[0x202326,.1,.5],el_oled:[0x15305a,.1,.5],el_oled_glass:[0x0a0c10,.3,.15],el_battery:[0x9aa0aa,.5,.4],el_screws:[0xc8ccd2,.9,.3],el_leads:[0xc8ccd2,.9,.3]};
+const mat=(c,me,ro,hi)=>new THREE.MeshStandardMaterial(hi?{color:HI,roughness:.5,metalness:.05,emissive:0x0a3a5a,flatShading:true}:{color:c,roughness:ro,metalness:me,flatShading:true});
+for(const e of C.extra||[]){ // generated helper solids at positions taken from case.py: cyl {x,y,z0,z1,r} or box {x0,x1,y0,y1,z0,z1}
+ let g;if(e.r){g=new THREE.CylinderGeometry(e.r,e.r,e.z1-e.z0,32);g.rotateX(Math.PI/2);g.translate(e.x,e.y,(e.z0+e.z1)/2)}else{g=new THREE.BoxGeometry(e.x1-e.x0,e.y1-e.y0,e.z1-e.z0);g.translate((e.x0+e.x1)/2,(e.y0+e.y1)/2,(e.z0+e.z1)/2)}
+ const m=new THREE.Mesh(g,mat(e.c??0xb08d3c,e.me??.6,.4,e.hi));m.castShadow=m.receiveShadow=true;sc.add(m)}
+const L=new STLLoader();let n=0;const names=C.show;
+for(const k of names){L.load('view/'+k+'.stl',geo=>{geo.computeVertexNormals();const [c,me,ro]=P[k];const m=new THREE.Mesh(geo,mat(c,me,ro,(C.hi||[]).includes(k)));m.castShadow=m.receiveShadow=true;
+ m.position.z=(C.dz||{})[k]||0;sc.add(m);if(++n==names.length){cam.position.set(...C.cam);cam.lookAt(...C.look);r.render(sc,cam);document.title='done'}})}
+</script></body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0}body{width:1600px;height:1700px;position:relative;font-family:Helvetica,Arial,sans-serif;background:radial-gradient(ellipse at 50% 30%,#f7f5f0 0%,#e2ded6 65%,#cfcac0 100%)}
+canvas{position:absolute;left:0}h1{position:absolute;left:70px;top:40px;margin:0;font-size:34px;font-weight:600;color:#3a3732}
+.cap{position:absolute;left:70px;font-size:22px;color:#6b665d;letter-spacing:.03em}</style></head><body>
+<canvas id="a" style="top:60px"></canvas><canvas id="b" style="top:1010px"></canvas>
+<h1>Chord controller, concept render (v0.6)</h1>
+<div class="cap" style="top:90px">140 × 70 × 20 mm · 7 chord keys, 4 modifiers, 2 octave keys, Rec and Play, push encoder, OLED · Choc low-profile switches</div>
+<div class="cap" style="top:1030px">Rear edge, left to right in this view: MIDI in, MIDI out (3.5 mm TRS), power switch, USB-C</div>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const scene=new THREE.Scene();
+const M=(c,r=.6,m=0,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
+const mesh=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o};
+function label(text,w,h,color,font,bg){const c=document.createElement('canvas');const k=16;c.width=w*k;c.height=h*k;const g=c.getContext('2d');
+ if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
+ g.fillStyle=color;g.textBaseline='middle';
+ const lines=text.split('\n');lines.forEach((l,i)=>{g.font=font(k);g.textAlign=bg?'left':'center';g.fillText(l,bg?k*1.2:c.width/2,c.height*(i+.5)/lines.length+k*.05)});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function decal(tex,w,h,x,y,z,emis){const m=emis?new THREE.MeshBasicMaterial({map:tex}):new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2});
+ const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);scene.add(o);return o}
+// case
+mesh(new RoundedBoxGeometry(140,9,70,6,3),M(0x3b3935,.75),0,4.5,0);
+mesh(new RoundedBoxGeometry(140,10.6,70,6,3),M(0xd3cdc0,.8),0,14.7,0);
+const Y=20;
+function key(cx,cz,col,text,tc,fs){
+ mesh(new THREE.BoxGeometry(14,1.8,14),M(0x1b1a18,.5),cx,Y+.9,cz);
+ mesh(new RoundedBoxGeometry(17,3,16.4,5,1.2),M(col,.55),cx,Y+3.3,cz);
+ decal(label(text,17,16.4,tc,k=>`600 ${fs*k}px Helvetica,Arial`),17,16.4,cx,Y+4.82,cz);
+}
+['I','ii','iii','IV','V','vi','vii°'].forEach((l,i)=>key(-54+i*18,23,0xf1ece0,l,'#34312c',6.5));
+['7','sus','add9','flip'].forEach((l,i)=>key(0+i*18,4,0xe8742f,l,'#fff7ee',l.length>3?4.6:5.4));
+['Oct −','Oct +'].forEach((l,i)=>key(-54+i*18,4,0x47443f,l,'#efe9dc',4.2));
+key(8,-21,0x47443f,'● REC','#ff7a6b',3.9);key(26,-21,0x47443f,'▶ PLAY','#efe9dc',3.6);
+// OLED
+mesh(new RoundedBoxGeometry(42,1,15,3,.4),M(0x1d1c1a,.35),-41,Y+.1,-19.5);
+decal(label('C major  oct 0\nAm7',30,9,'#8fe6ff',k=>`600 ${3.1*k}px Menlo,monospace`,'#04070a'),30,9,-41,Y+.65,-19.5,true);
+// encoder
+mesh(new THREE.CylinderGeometry(7.2,7.2,1.2,48),M(0x2a2926,.5),56,Y+.6,-21);
+mesh(new THREE.CylinderGeometry(5.6,6.2,10,48),M(0x2f2d2a,.45,.2),56,Y+6.2,-21);
+mesh(new THREE.BoxGeometry(.9,.3,4),M(0xe8742f,.5),56,Y+11.25,-23.5);
+// beat LED
+mesh(new THREE.SphereGeometry(1,16,8),new THREE.MeshBasicMaterial({color:0xffb347}),-9,Y+.2,-21);
+// rear ports (z=-35), all in the tray wall
+const rz=-35;
+[14,32].forEach(x=>{let j=mesh(new THREE.CylinderGeometry(3.6,3.6,2,32),M(0x9a968f,.3,.8),x,5.6,rz-.4);j.rotation.x=Math.PI/2;
+ j=mesh(new THREE.CylinderGeometry(1.75,1.75,2.2,24),M(0x050505,.9),x,5.6,rz-.5);j.rotation.x=Math.PI/2});
+mesh(new RoundedBoxGeometry(9.4,3.6,1.2,4,1.7),M(0x9a968f,.4,.6),-41,5.8,rz+.45);mesh(new RoundedBoxGeometry(8.2,2.5,1.2,4,1.2),M(0x080808,.6),-41,5.8,rz+.35);
+mesh(new RoundedBoxGeometry(11,4.6,1.2,3,.6),M(0x9a968f,.4,.6),-14,5.6,rz+.3);mesh(new RoundedBoxGeometry(9.6,3.4,1.2,3,.5),M(0x121212,.6),-14,5.6,rz+.2);
+mesh(new RoundedBoxGeometry(4.4,3,2,3,.5),M(0xd8d2c6,.5),-16,5.6,rz-.3);
+function wallText(t,x){const o=new THREE.Mesh(new THREE.PlaneGeometry(12,4),new THREE.MeshStandardMaterial({map:label(t,12,4,'#7d776b',k=>`600 ${2.6*k}px Helvetica,Arial`),transparent:true,roughness:.8}));o.rotation.y=Math.PI;o.position.set(x,13.2,rz-.06);scene.add(o)}
+wallText('OUT',14);wallText('IN',32);wallText('USB-C',-41);wallText('PWR',-14);
+// ground + lights
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.ShadowMaterial({opacity:.28}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(-90,180,90);d.castShadow=true;d.shadow.mapSize.set(4096,4096);
+Object.assign(d.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:10,far:500});d.shadow.radius=6;d.shadow.bias=-.0005;scene.add(d);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8b0a0,.5));
+function render(id,w,h,pos,fov){const r=new THREE.WebGLRenderer({canvas:document.getElementById(id),antialias:true,alpha:true,preserveDrawingBuffer:true});
+ r.setPixelRatio(2);r.setSize(w,h);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.92;
+ const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+ const c=new THREE.PerspectiveCamera(fov,w/h,1,2000);c.position.set(...pos);c.lookAt(0,10,0);r.render(scene,c)}
+render('a',1600,900,[-62,140,150],32);
+d.position.set(60,180,-110);
+render('b',1600,660,[62,85,-190],28);
+document.title='done';
+</script></body></html>

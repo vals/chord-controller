@@ -1,0 +1,128 @@
+** Drc report for chord-controller.kicad_pcb **
+** Created on 2026-12-06 08:53:15 **
+
+** Found 43 DRC violations **
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; Severity: warning
+    @(190.0000 mm, 78.1500 mm): Reference 'R3'
+    @(187.6400 mm, 78.5000 mm): Line on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(158.0000 mm, 63.4000 mm): Line on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(170.0000 mm, 74.4000 mm): Line on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(109.0000 mm, 64.6400 mm): Footprint Text 'USB' of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(117.8900 mm, 83.9540 mm): Rect on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(176.0000 mm, 63.4000 mm): Line on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(188.0000 mm, 74.4000 mm): Line on B.Silkscreen
+    Local override; Severity: warning
+    @(216.0000 mm, 131.0000 mm): Footprint H4
+    Local override; Severity: warning
+    @(90.0000 mm, 76.6900 mm): Footprint J4
+    Local override; Severity: warning
+    @(216.0000 mm, 65.0000 mm): Footprint H2
+    Local override; Severity: warning
+    @(146.0000 mm, 76.0000 mm): Footprint LED1
+    Local override; Severity: warning
+    @(84.0000 mm, 131.0000 mm): Footprint H3
+    Local override; Severity: warning
+    @(93.7000 mm, 76.6900 mm): Footprint J5
+    Local override; Severity: warning
+    @(84.0000 mm, 65.0000 mm): Footprint H1
+    Local override; Severity: warning
+    @(198.5000 mm, 81.0000 mm): Footprint ENC1
+    Local override; Severity: warning
+    @(132.0000 mm, 104.0000 mm): Footprint H5
+[lib_footprint_mismatch]: Footprint 'Jack_3.5mm_CUI_SJ1-3523N_RoundHoles' does not match copy in library 'chord'.
+    Local override; Severity: warning
+    @(164.0000 mm, 66.7000 mm): Footprint J1
+    Local override; Severity: warning
+    @(112.0000 mm, 87.5000 mm): Footprint R6
+    Local override; Severity: warning
+    @(112.0000 mm, 90.5000 mm): Footprint R7
+    Local override; Severity: warning
+    @(173.0000 mm, 70.5000 mm): Footprint R1
+    Local override; Severity: warning
+    @(190.0000 mm, 76.5000 mm): Footprint R3
+    Local override; Severity: warning
+    @(127.0000 mm, 69.0000 mm): Footprint J3
+    Local override; Severity: warning
+    @(135.0000 mm, 87.5000 mm): Footprint U3
+    Local override; Severity: warning
+    @(137.5500 mm, 78.5000 mm): Footprint C2
+    Local override; Severity: warning
+    @(190.0000 mm, 79.5000 mm): Footprint D1
+    Local override; Severity: warning
+    @(191.1900 mm, 72.0400 mm): Footprint U2
+    Local override; Severity: warning
+    @(134.0000 mm, 65.3000 mm): Footprint SW16
+[lib_footprint_mismatch]: Footprint 'Jack_3.5mm_CUI_SJ1-3523N_RoundHoles' does not match copy in library 'chord'.
+    Local override; Severity: warning
+    @(182.0000 mm, 66.7000 mm): Footprint J2
+    Local override; Severity: warning
+    @(173.0000 mm, 67.0000 mm): Footprint R2
+    Local override; Severity: warning
+    @(195.0000 mm, 79.5000 mm): Footprint C1
+    Local override; Severity: warning
+    @(146.0000 mm, 71.5000 mm): Footprint R5
+    Local override; Severity: warning
+    @(195.0000 mm, 76.5000 mm): Footprint R4
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(159.5000 mm, 62.2000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(162.0000 mm, 63.4000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(166.0000 mm, 60.4000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(168.5000 mm, 63.4000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(131.7000 mm, 63.0000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(138.0000 mm, 63.0000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(117.8900 mm, 83.9540 mm): Rect on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(177.5000 mm, 62.2000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(180.0000 mm, 63.4000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(184.0000 mm, 60.4000 mm): Line on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(85.0000 mm, 63.0000 mm): Line on Edge.Cuts
+    @(186.5000 mm, 63.4000 mm): Line on B.Silkscreen
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **

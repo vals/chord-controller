@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "chord")(type "KiCad")(uri "${KIPRJMOD}/chord.kicad_sym")(options "")(descr "Chord controller custom symbols"))
+)

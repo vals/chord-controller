@@ -1,0 +1,131 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0}body{width:1600px;height:2060px;position:relative;font-family:Helvetica,Arial,sans-serif;background:radial-gradient(ellipse at 50% 30%,#f7f5f0 0%,#e2ded6 65%,#cfcac0 100%)}
+canvas.v{position:absolute;left:0}h1{position:absolute;left:70px;top:40px;margin:0;font-size:34px;font-weight:600;color:#3a3732}
+.cap{position:absolute;left:70px;font-size:22px;color:#6b665d;letter-spacing:.03em}
+.lab{position:absolute;background:rgba(240,237,231,.82);padding:2px 6px;border-radius:6px;font-size:21px;color:#2f2c28;line-height:1.25;white-space:nowrap}.lab b{font-weight:600}.lab span{color:#77716a;font-size:18px}
+svg{position:absolute;left:0;top:0;pointer-events:none}</style></head><body>
+<canvas class="v" id="a" style="top:120px"></canvas><canvas class="v" id="b" style="top:1090px"></canvas>
+<svg id="svg" width="1600" height="2060"></svg>
+<h1>Chord controller, main PCB (placement concept, not yet routed)</h1>
+<div class="cap" style="top:90px">Top side. 136 × 70 mm, two layers. Switches plug in from this side; three are shown fitted.</div>
+<div class="cap" style="top:1080px">Underside (board flipped front-to-back, so the rear edge is now nearest).</div>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const scene=new THREE.Scene();const board=new THREE.Group(),topP=new THREE.Group(),botP=new THREE.Group();board.add(topP,botP);scene.add(board);
+const M=(c,r=.6,m=0,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
+const mesh=(G,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;G.add(o);return o};
+const box=(G,w,h,d,m,x,y,z)=>mesh(G,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+const rbox=(G,w,h,d,r,m,x,y,z)=>mesh(G,new RoundedBoxGeometry(w,h,d,4,r),m,x,y,z);
+const cyl=(G,r,h,m,x,y,z,ax)=>{const o=mesh(G,new THREE.CylinderGeometry(r,r,h,32),m,x,y,z);if(ax=='z')o.rotation.x=Math.PI/2;if(ax=='x')o.rotation.z=Math.PI/2;return o};
+const gold=M(0xd4a640,.3,.9),steel=M(0xb9bcc0,.3,.9),blk=M(0x1a1a1a,.5);
+const X0=-68,X1=68,Z0=-37,Z1=33,W=X1-X0,D=Z1-Z0,K=14,T=.8;
+const keys=[];['I','ii','iii','IV','V','vi','vii°'].forEach((l,i)=>keys.push([-54+i*18,23,l,i+1,0xf1ece0,'#34312c']));
+[['Oct −',-54,8],['Oct +',-36,9],['7',0,10],['sus',18,11],['add9',36,12],['flip',54,13]].forEach(([l,x,n])=>keys.push([x,4,l,n,n<10?0x47443f:0xe8742f,'#fff7ee']));
+keys.push([8,-21,'Rec',14,0x47443f,'#ff7a6b'],[26,-21,'Play',15,0x47443f,'#efe9dc']);
+const holes=[[-66,-35],[66,-35],[-66,31],[66,31],[-18,-8]];
+const ENC=[56,-21],OLED=[-41,-19.5],XI=[-41,-26.5],J=[14,32],PSW=-14,JST=[-24,-19],OPT=[45,-30];
+// ---------- board textures
+function tex(bottom){const c=document.createElement('canvas');c.width=W*K;c.height=D*K;const g=c.getContext('2d');
+ const px=x=>(x-X0)*K,pz=z=>bottom?(Z1-z)*K:(z-Z0)*K;
+ g.fillStyle='#14161a';g.fillRect(0,0,c.width,c.height);
+ // faint copper pour pattern
+ g.strokeStyle='rgba(255,255,255,.035)';g.lineWidth=1;for(let i=-c.height;i<c.width;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i+c.height,c.height);g.stroke()}
+ const silk='#e9e6df',au='#d4a640';
+ const hole=(x,z,r,ring)=>{if(ring){g.fillStyle=au;g.beginPath();g.arc(px(x),pz(z),(r+ring)*K,0,7);g.fill()}g.fillStyle='#050505';g.beginPath();g.arc(px(x),pz(z),r*K,0,7);g.fill()};
+ const pad=(x,z,w,d)=>{g.fillStyle=au;g.fillRect(px(x)-w*K/2,pz(z)-d*K/2,w*K,d*K)};
+ const rect=(x,z,w,d,lw=2)=>{g.strokeStyle=silk;g.lineWidth=lw;g.strokeRect(px(x)-w*K/2,pz(z)-d*K/2,w*K,d*K)};
+ const txt=(s,x,z,size=2.2,al='center')=>{g.fillStyle=silk;g.font=`600 ${size*K}px Helvetica,Arial`;g.textAlign=al;g.textBaseline='middle';g.fillText(s,px(x),pz(z))};
+ keys.forEach(([x,z,l,n])=>{
+  if(!bottom){rect(x,z,15,15);txt(l,x,z-5.4,2)}
+  hole(x,z,1.7);hole(x-5.5,z,.95);hole(x+5.5,z,.95);
+  hole(x,z+5.9,1.5,bottom?0:.35);hole(x-5,z+3.8,1.5,bottom?0:.35);
+  if(bottom){pad(x+4.6,z+5.9,2.6,2.6);pad(x-9.6,z+3.8,2.6,2.6);pad(x+6.2,z-4.6,1.1,1.3);pad(x+9,z-4.6,1.1,1.3);txt('D'+n,x+7.6,z-7,1.5);txt('SW'+n,x-4,z-6.5,1.5)}});
+ holes.forEach(([x,z])=>hole(x,z,1.15,1.1));
+ // encoder
+ [[-2.5,7],[0,7],[2.5,7],[-2.5,-7.5],[2.5,-7.5]].forEach(([dx,dz])=>hole(ENC[0]+dx,ENC[1]+dz,.55,.45));
+ [-5.6,5.6].forEach(dx=>{g.fillStyle=au;g.fillRect(px(ENC[0]+dx)-1.2*K,pz(ENC[1])-2*K,2.4*K,4*K);g.fillStyle='#050505';g.fillRect(px(ENC[0]+dx)-.6*K,pz(ENC[1])-1.4*K,1.2*K,2.8*K)});
+ if(!bottom){rect(ENC[0],ENC[1],12.4,12.4);txt('ENC1',ENC[0],ENC[1]+9.6,1.8);rect(OLED[0],OLED[1],38,12.5);txt('OLED  J4',OLED[0]+8,OLED[1]+8.2,1.8)}
+ // OLED header
+ for(let i=0;i<4;i++)hole(OLED[0]+17,OLED[1]-3.81+i*2.54,.5,.45);
+ // XIAO: edge pads (underside), solder-through holes for underside pads
+ for(let i=0;i<7;i++){if(bottom){pad(XI[0]-8.2,XI[1]-7.62+i*2.54,2.2,1.6);pad(XI[0]+8.2,XI[1]-7.62+i*2.54,2.2,1.6)}}
+ for(let i=0;i<5;i++)for(let j=0;j<2;j++)hole(XI[0]-2.54+j*5.08,XI[1]-3+i*1.9,.42,.3);
+ hole(XI[0]-4.5,XI[1]+8.2,.6,.4);hole(XI[0]+4.5,XI[1]+8.2,.6,.4);
+ if(bottom){rect(XI[0],XI[1],17.8,21);txt('U1 XIAO',XI[0],XI[1]+12.6,1.8)}
+ // LED
+ if(!bottom){pad(-9.9,-21,1.2,1.4);pad(-8.1,-21,1.2,1.4);txt('BEAT',-9,-18.3,1.5)}
+ // jacks, switch, jst, opto (underside)
+ J.forEach((x,i)=>{[[-4,-6],[4,-6],[-4,-1],[0,1.5],[4,1.5]].forEach(([dx,dz])=>hole(x+dx*.8,-31+dz*.6,.5,.4));if(bottom){rect(x,-31.5,11.5,11);txt(i?'MIDI IN':'MIDI OUT',x,-23.6,1.7)}});
+ if(bottom){rect(PSW,-34.3,9,4.5);txt('PWR',PSW,-30,1.7);[-3.2,0,3.2].forEach(d=>pad(PSW+d,-31.6,1,1.6));
+  rect(JST[0],JST[1],8,7);txt('BATT + −',JST[0],JST[1]+5.2,1.6);
+  for(let i=0;i<3;i++){pad(OPT[0]-4.4,OPT[1]-2.54+i*2.54,2,1.4);pad(OPT[0]+4.4,OPT[1]-2.54+i*2.54,2,1.4)}txt('U2',OPT[0],OPT[1]+6,1.6);
+  [[38,-24],[41.5,-24],[45,-24],[48.5,-24],[52,-33],[52,-29.5],[52,-26]].forEach(([x,z])=>{pad(x,z-.9,1.3,1.1);pad(x,z+.9,1.3,1.1)});
+  txt('chord controller  rev 0.1  (underside)',20,30.5,1.8)}
+ else{hole(JST[0]-1,JST[1],.45,.4);hole(JST[0]+1,JST[1],.45,.4);for(let i=0;i<3;i++)for(let j=0;j<2;j++)0;txt('chord controller  rev 0.1',-46,-8.3,1.8);txt('rear edge: USB-C · PWR · MIDI OUT · MIDI IN',-4,-35,1.6)}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+// board body
+{const s=new THREE.Shape(),r=3,x=X0,y=-Z1,w=W,d=D;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+d-r);s.absarc(x+w-r,y+d-r,r,0,Math.PI/2);s.lineTo(x+r,y+d);s.absarc(x+r,y+d-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);
+ const g=new THREE.ExtrudeGeometry(s,{depth:1.6,bevelEnabled:false,curveSegments:10});g.rotateX(-Math.PI/2);mesh(board,g,M(0x23262b,.6),0,-T,0);
+ const cz=(Z0+Z1)/2;const mk=(bottom)=>{const sh=new THREE.ShapeGeometry(s,10);const uv=sh.attributes.uv,pos=sh.attributes.position;for(let i=0;i<pos.count;i++){const X=pos.getX(i),Y=pos.getY(i);uv.setXY(i,(X-X0)/W,bottom?(-Y-Z0)/D:(Y+Z1)/D)}
+  const m=new THREE.Mesh(sh,new THREE.MeshStandardMaterial({map:tex(bottom),roughness:.55,metalness:.1,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=bottom?-T-.02:T+.02;m.receiveShadow=true;board.add(m)};mk(false);mk(true)}
+// ---------- top parts
+const Y=T;
+function chocSwitch(G,x,z,y,cap,col){rbox(G,13.6,2.2,13.6,.5,M(0x2a2927,.6),x,y+1.1,z);rbox(G,15,3,15,.8,M(0xe9e6df,.35,0,{transparent:true,opacity:.9}),x,y+3.7,z);box(G,5.5,2.4,3,M(0xd9c7a8,.5),x,y+6.2,z);
+ if(cap)rbox(G,17,3,16.4,1.2,M(col,.55),x,y+8.6,z)}
+// three fitted (V, vi, vii) with keycaps on two; one hovering above IV
+chocSwitch(topP,18,23,Y,true,0xf1ece0);chocSwitch(topP,36,23,Y,true,0xf1ece0);chocSwitch(topP,54,23,Y,false);
+chocSwitch(topP,-18,23,Y+16,false);[[0,5.9],[-5,3.8]].forEach(([dx,dz])=>cyl(topP,.5,3,gold,-18+dx,Y+14.6,23+dz));cyl(topP,1.6,2.8,M(0x2a2927,.6),-18,Y+14.7,23);
+// encoder + OLED + LED
+box(topP,12,6.5,12,steel,ENC[0],Y+3.25,ENC[1]);cyl(topP,3.4,5,steel,ENC[0],Y+9,ENC[1]);cyl(topP,3,10,M(0x8d9094,.35,.9),ENC[0],Y+16,ENC[1]);
+box(topP,38,1.2,12.5,M(0x1c4f8a,.5),OLED[0],Y+2.1,OLED[1]);box(topP,30,1.4,11.5,M(0x0a0a0c,.2),OLED[0]-2,Y+3.4,OLED[1]);box(topP,2.5,1.5,10.2,blk,OLED[0]+17,Y+.75,OLED[1]);
+box(topP,1.6,.8,1.2,M(0xffd58a,.4,0,{emissive:0xffb347,emissiveIntensity:.6}),-9,Y+.4,-21);
+// ---------- bottom parts (y negative)
+const B=-T;
+keys.forEach(([x,z])=>{rbox(botP,11.2,1.85,4.7,.5,M(0x1d1d1d,.5),x-2.5,B-.93,z+4.85);box(botP,2.2,.5,2,steel,x+4.4,B-.25,z+5.9);box(botP,2.2,.5,2,steel,x-9.4,B-.25,z+3.8);
+ box(botP,2.7,1.1,1.6,M(0x18181a,.5),x+7.6,B-.55,z-4.6);box(botP,.5,1.12,1.62,M(0xdddddd,.5),x+8.5,B-.56,z-4.6)});
+box(botP,17.8,1.2,21,M(0x15161a,.5),XI[0],B-.6,XI[1]);box(botP,10.5,2,12.5,steel,XI[0],B-2.2,XI[1]+3.5);rbox(botP,9,3.2,7.4,1.4,steel,XI[0],B-2.8,XI[1]-7.6);
+J.forEach(x=>{box(botP,11.5,5,11,M(0x1a1a1a,.5),x,B-2.5,-31.5);cyl(botP,2.5,2.5,M(0x1a1a1a,.5),x,B-2.5,-38.1,'z');cyl(botP,1.75,2.6,M(0x050505,.9),x,B-2.5,-38.2,'z')});
+box(botP,9,3.5,4.4,steel,PSW,B-1.75,-34.6);box(botP,3,1.6,2.2,blk,PSW-1.5,B-1.75,-37.8);
+box(botP,8,6,7,M(0xf2efe6,.5),JST[0],B-3,JST[1]);box(botP,5,4,2,M(0x222,.5),JST[0],B-3,JST[1]+3);
+box(botP,6.6,3.4,8.6,M(0xe8e4da,.5),OPT[0],B-2.2,OPT[1]);
+[[38,-24],[41.5,-24],[45,-24],[48.5,-24],[52,-33],[52,-29.5],[52,-26]].forEach(([x,z],i)=>box(botP,1.3,.6,2,M(i==6?0xc9a36a:0x1c1c1c,.5),x,B-.3,z));
+// through-hole pin tips on underside (encoder, OLED header)
+[[-2.5,7],[0,7],[2.5,7],[-2.5,-7.5],[2.5,-7.5]].forEach(([dx,dz])=>cyl(botP,.4,1.6,steel,ENC[0]+dx,B-.8,ENC[1]+dz));for(let i=0;i<4;i++)cyl(botP,.35,1.4,gold,OLED[0]+17,B-.7,OLED[1]-3.81+i*2.54);
+// lights
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.25}));gnd.rotation.x=-Math.PI/2;gnd.position.y=-9;gnd.receiveShadow=true;scene.add(gnd);
+const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(-90,220,90);dl.castShadow=true;dl.shadow.mapSize.set(4096,4096);Object.assign(dl.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:10,far:600});dl.shadow.bias=-.0005;scene.add(dl);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8b0a0,.6));
+const svg=document.getElementById('svg');
+function setup(id,w,h,cam){const cv=document.getElementById(id);const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+ r.setPixelRatio(2);r.setSize(w,h);r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.95;
+ const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6;
+ cam.updateMatrixWorld();scene.updateMatrixWorld(true);r.render(scene,cam);const topPx=parseFloat(cv.style.top);
+ return (p)=>{const v=new THREE.Vector3(...p).applyMatrix4(board.matrixWorld).project(cam);return [(v.x+1)/2*w,(1-v.y)/2*h+topPx]}}
+function callout(P,pt,lx,ly,html,side){const [x,y]=P(pt);
+ svg.insertAdjacentHTML('beforeend',`<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#fff" stroke-opacity=".7" stroke-width="4.5"/><line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#3a3732" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#3a3732" stroke-width="2"/>`);
+ const d=document.createElement('div');d.className='lab';d.innerHTML=html;d.style.top=(ly-14)+'px';if(side=='r')d.style.left=(lx+10)+'px';else{d.style.right=(1600-lx+10)+'px';d.style.textAlign='right'}document.body.appendChild(d)}
+{const c=new THREE.PerspectiveCamera(30,1600/940,1,3000);c.position.set(-33,190,190);c.lookAt(0,2,-2);const P=setup('a',1600,940,c);
+ callout(P,[OLED[0]-12,4,OLED[1]],285,250,'<b>OLED module</b><br><span>on a 4-pin header</span>','l');
+ callout(P,[XI[0]+2.5,1,XI[1]-1],285,370,'<b>Solder holes for the XIAO</b><br><span>its underside pads</span>','l');
+ callout(P,[-9,1,-21],640,200,'<b>Beat LED</b>','l');
+ callout(P,[ENC[0],20,ENC[1]],1290,230,'<b>Encoder</b><br><span>through-hole</span>','r');
+ callout(P,[-18,21,23],285,520,'<b>Switch being plugged in</b><br><span>two pins into the sockets</span>','l');
+ callout(P,[-54,1,23],285,860,'<b>Switch position</b><br><span>posts and two pin holes</span>','l');
+ callout(P,[36,12,23],1290,560,'<b>Fitted switches</b><br><span>two with keycaps</span>','r');
+ callout(P,[66,1,31],1290,840,'<b>M2 mounting hole</b> <span>× 5</span><br><span>screws to the top shell</span>','r');}
+{board.rotation.x=Math.PI;topP.visible=false;gnd.position.y=-3;
+ const c=new THREE.PerspectiveCamera(30,1600/940,1,3000);c.position.set(-33,190,190);c.lookAt(0,-2,2);const P=setup('b',1600,940,c);const o=1090-120;
+ callout(P,[-56.5,-2,27.9],285,1250,'<b>Hot-swap socket</b> <span>× 15</span>','l');
+ callout(P,[-46.4,-1.2,18.4],285,1360,'<b>Diode</b> <span>× 16</span>','l');
+ callout(P,[JST[0],-6,JST[1]],285,1500,'<b>Battery connector</b><br><span>JST-PH</span>','l');
+ callout(P,[XI[0],-4,XI[1]],285,1680,'<b>XIAO nRF52840 Plus</b><br><span>USB-C at the edge</span>','l');
+ callout(P,[PSW,-3,-35],560,1900,'<b>Power switch</b>','l');
+ callout(P,[ENC[0],-1.6,ENC[1]+7],1290,1400,'<b>Encoder pins</b>','r');
+ callout(P,[OPT[0],-4,OPT[1]],1290,1530,'<b>Optocoupler</b><br><span>and MIDI resistors</span>','r');
+ callout(P,[J[1],-5,-33],1290,1700,'<b>MIDI in jack</b>','r');
+ callout(P,[J[0],-5,-33],1290,1820,'<b>MIDI out jack</b>','r');}
+document.title='done';
+</script></body></html>

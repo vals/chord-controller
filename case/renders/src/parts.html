@@ -1,0 +1,33 @@
+<!doctype html><html><head><style>
+body{margin:0;background:#f4f4f0;font-family:Inter,Helvetica,Arial,sans-serif;color:#18191c;overflow:hidden}
+.l{position:absolute;width:300px;font-size:19px;line-height:1.3}.l b{display:block;font-size:23px;margin-bottom:3px}.l i{font-style:normal;color:#666;font-size:16px;display:block;margin-top:3px}
+h1{position:absolute;left:40px;top:14px;font-size:34px;margin:0}.g{position:absolute;font-size:17px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#b3541c}
+</style><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head><body>
+<h1>Chord controller case v0.5: what each printed part is for</h1>
+<script type="module">
+import * as THREE from 'three';import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+const W=innerWidth,H=innerHeight;const r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;document.body.appendChild(r.domElement);r.domElement.style.position='absolute';r.domElement.style.zIndex=-1;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xf4f4f0);
+const s=0.5*330/W;const a=W/H;const V=215;const cam=new THREE.OrthographicCamera(-V*a/1,V*a/1,V,-V,1,3000);cam.up.set(0,0,1);cam.position.set(-60,-420,520);const look=new THREE.Vector3(18,8,0);cam.position.add(look);cam.lookAt(look);cam.zoom=1.22;cam.updateProjectionMatrix();
+sc.add(new THREE.HemisphereLight(0xffffff,0x999990,1.3));
+const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(-150,-200,400);d.castShadow=true;d.shadow.mapSize.set(4096,4096);Object.assign(d.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:1,far:1200});sc.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.2}));g.receiveShadow=true;sc.add(g);
+const DK=0x2f3338,OR=0xd9772b,TS=0x8d949c,KC=0xe8e4da;
+// file, colour, x, y, z
+const M=[['p_plate',DK,-120,105,0],['p_plate_lab',OR,-120,105,0],['p_tray',DK,48,105,0],['p_tray_lab',OR,48,105,0],
+ ['p_bezel',OR,-165,-30,0],['keycap_bodies',KC,45,-30,-5.4],['keycap_legends',DK,45,-30,-5.4],
+ ['t_switch',TS,-160,-128,0],['t_rear_tray',TS,45,-112,0],['t_rear_plate',TS,45,-138,4.45,1]];
+const Lb=[[0,0,'Top plate','Holds the 15 switches and is the top face. Four tabs under its rear edge close the port slots.','prints top face down',-188,58],
+ [0,0,'Bottom tray','Walls, floor, five screw posts, battery pocket, port openings, two paperclip holes.','prints floor down',-20,58],
+ [0,0,'Display bezel','Cap over the display. Goes up through the plate from below.','second colour if you like',-135,-12],
+ [0,0,'15 keycaps','Two-colour legends. They are in keycaps/, with their own 3MF.','unchanged in v0.5',125,-5],
+ [0,0,'Switch test strip','Three cutouts: 13.8, 13.9, 14.0 mm. Shows which one grips a switch best on your printer.','about 5 min',-120,-108],
+ [0,0,'Rear fit test: two strips','The rear 10 mm of tray and plate (plate strip shown tabs up). Takes your soldered board: checks ports, tabs, screws, inserts, paperclip holes.','about 15 min',128,-88]];
+const L=new STLLoader();let n=0;
+for(const [f,c,x,y,z,fl] of M){L.load('view/'+f+'.stl',geo=>{geo.computeVertexNormals();const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.04,flatShading:true}));m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);if(fl)m.rotation.x=Math.PI;sc.add(m);
+ if(++n==M.length){r.render(sc,cam);
+  const pr=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam);return [(v.x+1)/2*W,(1-v.y)/2*H]};
+  for(const [x,y,t,b,i,lx,ly] of Lb){const [px,py]=pr(lx,ly,0);const e=document.createElement('div');e.className='l';e.style.left=px+'px';e.style.top=py+'px';e.innerHTML='<b>'+t+'</b>'+b+'<i>'+i+'</i>';document.body.appendChild(e)}
+  for(const [t,x,y] of [['Parts of the finished case',-190,215],['Test pieces: print first, not part of the case',-190,-78]]){const [px,py]=pr(x,y,0);const e=document.createElement('div');e.className='g';e.style.left=px+'px';e.style.top=py+'px';e.textContent=t;document.body.appendChild(e)}
+  document.title='done'}})}
+</script></body></html>

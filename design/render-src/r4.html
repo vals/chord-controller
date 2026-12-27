@@ -1,0 +1,127 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0}body{width:1600px;height:2060px;position:relative;font-family:Helvetica,Arial,sans-serif;background:radial-gradient(ellipse at 50% 30%,#f7f5f0 0%,#e2ded6 65%,#cfcac0 100%)}
+canvas{position:absolute;left:0}h1{position:absolute;left:70px;top:40px;margin:0;font-size:34px;font-weight:600;color:#3a3732}
+.cap{position:absolute;left:70px;font-size:22px;color:#6b665d;letter-spacing:.03em}
+.lab{position:absolute;font-size:21px;color:#2f2c28;line-height:1.25;white-space:nowrap}.lab b{font-weight:600}.lab span{color:#77716a;font-size:18px}
+svg{position:absolute;left:0;top:0;pointer-events:none}</style></head><body>
+<canvas id="a" style="top:110px"></canvas><canvas id="b" style="top:1330px"></canvas>
+<svg id="svg" width="1600" height="2060"></svg>
+<h1>Chord controller, internals (concept, v0.6)</h1>
+<div class="cap" style="top:90px">Exploded view. Hand-wired prototype: no PCB, switches clip into the printed top shell.</div>
+<div class="cap" style="top:1300px">Bottom tray from above (rear edge at top)</div>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const scene=new THREE.Scene();
+const top=new THREE.Group(),mid=new THREE.Group(),tray=new THREE.Group();scene.add(top,mid,tray);
+const M=(c,r=.6,m=0,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
+const mesh=(G,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;G.add(o);return o};
+const box=(G,w,h,d,m,x,y,z)=>mesh(G,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+const rbox=(G,w,h,d,r,m,x,y,z)=>mesh(G,new RoundedBoxGeometry(w,h,d,4,r),m,x,y,z);
+const cyl=(G,r,h,m,x,y,z,ax)=>{const o=mesh(G,new THREE.CylinderGeometry(r,r,h,32),m,x,y,z);if(ax=='z')o.rotation.x=Math.PI/2;if(ax=='x')o.rotation.z=Math.PI/2;return o};
+function label(text,w,h,color,font,bg){const c=document.createElement('canvas');const k=16;c.width=w*k;c.height=h*k;const g=c.getContext('2d');
+ if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}g.fillStyle=color;g.textBaseline='middle';
+ const lines=text.split('\n');lines.forEach((l,i)=>{g.font=font(k);g.textAlign=bg?'left':'center';g.fillText(l,bg?k*1.2:c.width/2,c.height*(i+.5)/lines.length+k*.05)});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function decal(G,tex,w,h,x,y,z,emis){const m=emis?new THREE.MeshBasicMaterial({map:tex}):new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2});
+ const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);G.add(o);return o}
+function rrect(w,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+d-r);s.absarc(x+w-r,y+d-r,r,0,Math.PI/2);s.lineTo(x+r,y+d);s.absarc(x+r,y+d-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s}
+function extr(G,shape,h,m,y){const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:12});g.rotateX(-Math.PI/2);return mesh(G,g,m,0,y,0)}
+function wire(G,pts,col,r=.55){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));mesh(G,new THREE.TubeGeometry(c,60,r,8),M(col,.5),0,0,0)}
+const gold=M(0xd4a640,.3,.9),steel=M(0xb9bcc0,.3,.9),dark=M(0x3b3935,.75);
+const keys=[];['I','ii','iii','IV','V','vi','vii°'].forEach((l,i)=>keys.push([-54+i*18,23,0xf1ece0,l,'#34312c',6.5]));
+['7','sus','add9','flip'].forEach((l,i)=>keys.push([i*18,4,0xe8742f,l,'#fff7ee',l.length>3?4.6:5.4]));
+['Oct −','Oct +'].forEach((l,i)=>keys.push([-54+i*18,4,0x47443f,l,'#efe9dc',4.2]));
+keys.push([8,-21,0x47443f,'● REC','#ff7a6b',3.9],[26,-21,0x47443f,'▶ PLAY','#efe9dc',3.6]);
+// ---------- TOP: shell with cutouts + keycaps
+{const Y=20;const s=rrect(140,70,3);
+ const hole=(cx,cz,w,d)=>{const h=new THREE.Path();h.moveTo(cx-w/2,-cz-d/2);h.lineTo(cx+w/2,-cz-d/2);h.lineTo(cx+w/2,-cz+d/2);h.lineTo(cx-w/2,-cz+d/2);h.closePath();s.holes.push(h)};
+ keys.forEach(k=>hole(k[0],k[1],13.8,13.8));hole(-41,-19.5,24,8);const eh=new THREE.Path();eh.absarc(56,21,3.6,0,Math.PI*2);s.holes.push(eh);
+ extr(top,s,1.6,M(0xd3cdc0,.8),Y-1.6);
+ const w=rrect(140,70,3);w.holes.push(rrect(136,66,1.5));extr(top,w,9,M(0xd3cdc0,.8),Y-10.6);
+ keys.forEach(([cx,cz,col,t,tc,fs])=>{rbox(top,17,3,16.4,1.2,M(col,.55),cx,Y+7,cz);decal(top,label(t,17,16.4,tc,k=>`600 ${fs*k}px Helvetica,Arial`),17,16.4,cx,Y+8.52,cz)});
+ cyl(top,5.9,10,M(0x2f2d2a,.45,.2),56,Y+12,-21);box(top,.9,.3,4,M(0xe8742f,.5),56,Y+17.05,-23.5);
+ top.position.y=120}
+// ---------- MID: switches, encoder, OLED
+{const Y=18.4;
+ keys.forEach(([cx,cz])=>{rbox(mid,15,3,15,.8,M(0xe9e6df,.35,0,{transparent:true,opacity:.85}),cx,Y+1.5,cz);box(mid,13.6,2.2,13.6,M(0x2a2927,.6),cx,Y-1.1,cz);
+  box(mid,5.5,2.4,3,M(0xd9c7a8,.5),cx,Y+4,cz);cyl(mid,1.7,2.6,M(0x2a2927,.6),cx,Y-3.4,cz);
+  cyl(mid,.45,3,gold,cx,Y-3.6,cz-5.9);cyl(mid,.45,3,gold,cx-5,Y-3.6,cz-3.8)});
+ box(mid,12,6.5,12,steel,56,Y-3.3,-21);cyl(mid,3.4,5,steel,56,Y+2.5,-21);cyl(mid,3,12,M(0x8d9094,.35,.9),56,Y+9,-21);
+ for(let i=0;i<3;i++)cyl(mid,.4,3,gold,53.5+i*2.5,Y-8,-14.5);for(let i=0;i<2;i++)cyl(mid,.4,3,gold,54.5+i*3,Y-8,-27.5);
+ box(mid,38,1,12,M(0x1c4f8a,.5),-41,Y-.5,-19.5);box(mid,30,1.3,11,M(0x0a0a0c,.2),-43,Y+.6,-19.5);
+ decal(mid,label('C major  oct 0\nAm7',22,7,'#8fe6ff',k=>`600 ${2.5*k}px Menlo,monospace`,'#04070a'),22,7,-44,Y+1.3,-19.5,true);
+ for(let i=0;i<4;i++)cyl(mid,.4,4,gold,-24.5,Y-2.5,-23.3+i*2.54);
+ // hand-wiring hint: column bus wire under chord row & modifier row
+ wire(mid,[[-59,Y-5.2,17],[-20,Y-5.6,17.4],[20,Y-5.4,16.8],[59,Y-5.2,17]],0x2e7dd1,.45);
+ wire(mid,[[-59,Y-5.2,-2],[-45,Y-5.5,-1.8],[-5,Y-5.5,-2.2],[59,Y-5.2,-2]],0x2e7dd1,.45);
+ mid.position.y=58}
+// ---------- TRAY
+{const tm=M(0x3b3935,.75);extr(tray,rrect(140,70,3),2,tm,0);const w=rrect(140,70,3);w.holes.push(rrect(136,66,1.5));extr(tray,w,7.4,tm,2);
+ [[-64,-29],[64,-29],[-64,29],[64,29]].forEach(([x,z])=>{cyl(tray,3,7.4,tm,x,5.7,z);cyl(tray,1.6,.4,gold,x,9.5,z)});
+ // battery (tab on the right)
+ rbox(tray,50,5,34,1,M(0xb4b7ba,.35,.7),-28,4.5,12);box(tray,7,5.2,34.2,M(0xc9a227,.5),-6.4,4.5,12);
+ decal(tray,label('LiPo 3.7 V  1000 mAh',40,6,'#3a3d40',k=>`600 ${2.6*k}px Helvetica,Arial`),40,6,-31,7.03,12);
+ box(tray,52,3,1.2,tm,-28,3.5,30.2);box(tray,1.2,3,10,tm,-54.4,3.5,12);box(tray,52,3,1.2,tm,-28,3.5,-6.2);
+ // XIAO under the OLED, USB-C through the tray wall
+ const X=-41;box(tray,20,2.6,23,tm,X,3.3,-22.5);box(tray,17.8,1.2,21,M(0x15161a,.5),X,5.2,-23);
+ box(tray,10.5,2,12.5,steel,X,6.8,-19.5);rbox(tray,9,3.2,7.4,1.4,steel,X,7.2,-30.8);
+ for(let i=0;i<7;i++){box(tray,1.4,.25,1.4,gold,X-8.2,5.85,-31+i*2.54);box(tray,1.4,.25,1.4,gold,X+8.2,5.85,-31+i*2.54)}
+ decal(tray,label('XIAO',9,3,'#e8e8e8',k=>`600 ${2*k}px Helvetica,Arial`),9,3,X,7.83,-19.5);
+ // TRS jacks: MIDI out (x=14), MIDI in (x=32)
+ [14,32].forEach(x=>{box(tray,11,6,11,M(0x1a1a1a,.5),x,5.6,-27.5);cyl(tray,3,4,steel,x,5.6,-34.5,'z');[-3,0,3].forEach(o=>box(tray,1,.4,1.6,gold,x+o,8.7,-23.2))});
+ // MIDI board: optocoupler + resistors
+ box(tray,24,1.2,12,M(0x2d6a3e,.6),24,3,-13);box(tray,6.5,3.4,8.6,M(0xe8e4da,.5),31,5.3,-13);
+ [[17,-9.5],[17,-13],[17,-16.5]].forEach(([x,z])=>cyl(tray,1,5,M(0xd9b98a,.5),x,4.6,z,'x'));cyl(tray,.8,3.6,M(0xd2622e,.4),24,4.4,-10,'x');
+ // power slide switch
+ box(tray,11,5,5,steel,-14,5.6,-31);box(tray,4,3,3,M(0xd8d2c6,.5),-16,5.6,-34.5);
+ // wires
+ wire(tray,[[-4,7.2,2],[0,7.5,-10],[-6,7,-24],[-10.5,6,-28.5]],0xd23b2e);                 // bat+ -> switch
+ wire(tray,[[-17.5,6,-28.5],[-24,4,-27],[-29,5,-26.4],[-32.8,6.1,-26]],0xd23b2e);        // switch -> BAT+
+ wire(tray,[[-8,7.2,2],[-10,6,-9],[-22,3.2,-14],[-29,4.5,-18],[-32.8,6.1,-18.3]],0x151515); // bat- -> XIAO
+ wire(tray,[[-32.8,6.1,-21],[-24,3.2,-11],[0,3.2,-11.5],[12,4,-13]],0x2fa84f);wire(tray,[[14.5,4.2,-16.5],[12,7,-20],[11,9,-23.2]],0x2fa84f); // TX -> 10R -> out tip
+ wire(tray,[[-32.8,6.1,-23.5],[-22,3.2,-8.5],[2,3.2,-9],[13,4,-9.5]],0xe2b93b);wire(tray,[[19.5,4.6,-9.5],[21,8,-17],[17,9,-23.2]],0xe2b93b); // 3V3 -> 33R -> out ring
+ wire(tray,[[-32.8,6.1,-16],[-20,3.2,-7.5],[4,3.2,-6.5],[9,6,-18],[14,9,-23.2]],0x151515);  // GND -> out sleeve
+ wire(tray,[[29,9,-23.2],[27.5,7,-20],[27,4.2,-17]],0xf2f2f2);wire(tray,[[35,9,-23.2],[35.5,7,-20],[34,4.2,-17]],0xf2f2f2); // in tip/ring -> board
+ wire(tray,[[33,4,-8],[20,3.2,-4.5],[-30,3.2,-4],[-56,3.5,-8],[-54,5,-19],[-49.2,6.1,-21]],0x2e7dd1); // opto out -> RX
+ const cols=[0x8e44ad,0x2e7dd1,0x2fa84f,0xe2b93b,0xe67e22,0xd23b2e];cols.forEach((c,i)=>wire(tray,[[X+(i<3?-8.2:8.2),6.1,-29+(i%3)*2.54],[X+(i<3?-13:13),14,-12+i],[X+(i<3?-9:9)+i,30,-2+i]],c,.4));
+}
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.25}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(-90,220,90);d.castShadow=true;d.shadow.mapSize.set(4096,4096);
+Object.assign(d.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:10,far:600});d.shadow.bias=-.0005;scene.add(d);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8b0a0,.55));
+const svg=document.getElementById('svg');
+function setup(id,w,h,cam){const cv=document.getElementById(id);const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+ r.setPixelRatio(2);r.setSize(w,h);r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.92;
+ const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+ cam.updateMatrixWorld();r.render(scene,cam);const topPx=parseFloat(cv.style.top);
+ return (p)=>{const v=new THREE.Vector3(...p).project(cam);return [(v.x+1)/2*w,(1-v.y)/2*h+topPx]}}
+function callout(P,pt,lx,ly,html,side){const [x,y]=P(pt);
+ svg.insertAdjacentHTML('beforeend',`<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#fff" stroke-opacity=".7" stroke-width="4.5"/><line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#3a3732" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#3a3732" stroke-width="2"/>`);
+ const d=document.createElement('div');d.className='lab';d.innerHTML=html;d.style.top=(ly-14)+'px';if(side=='r')d.style.left=(lx+10)+'px';else{d.style.right=(1600-lx+10)+'px';d.style.textAlign='right'}document.body.appendChild(d)}
+// exploded
+{const c=new THREE.PerspectiveCamera(30,1600/1180,1,3000);c.position.set(-165,300,345);c.lookAt(0,72,0);const P=setup('a',1600,1180,c);
+ callout(P,[68,141,23],1330,300,'<b>Top shell + keycaps</b><br><span>switch plate printed in, 1.5 mm</span>','r');
+ callout(P,[56,82,-21],1330,470,'<b>EC11 push encoder</b>','r');
+ callout(P,[63,78,23],1330,600,'<b>15 Choc v1 switches</b><br><span>clip into the plate, hand-wired</span>','r');
+ callout(P,[-58,77,-19.5],250,470,'<b>0.91" OLED module</b><br><span>I2C, 4 wires</span>','l');
+ callout(P,[-45,7,22],250,900,'<b>LiPo cell</b> <span>50 × 34 × 5 mm</span>','l');
+ callout(P,[-66,6,-5],250,760,'<b>Bottom tray</b><br><span>detail below</span>','l');
+ callout(P,[64,9.5,29],1330,880,'<b>M2 heat-set inserts</b><br><span>4 corner bosses</span>','r');}
+// plan view of tray
+{top.visible=mid.visible=false;d.position.set(-40,300,60);
+ const a=1600/700,hh=52;const c=new THREE.OrthographicCamera(-hh*a,hh*a,hh,-hh,1,1000);c.position.set(0,300,0);c.up.set(0,0,-1);c.lookAt(0,0,0);const P=setup('b',1600,700,c);
+ callout(P,[-41,9,-31],300,1400,'<b>USB-C</b>','l');
+ callout(P,[-45,8,-17],300,1520,'<b>XIAO nRF52840 Plus</b><br><span>under the OLED, on a cradle</span>','l');
+ callout(P,[-50,20,-6],300,1660,'<b>Signal wires up</b><br><span>to key matrix, encoder, OLED</span>','l');
+ callout(P,[-45,7,22],300,1800,'<b>Battery bay</b><br><span>ribs locate the cell</span>','l');
+ callout(P,[-14,9,-31],690,1385,'<b>Power switch</b>','l');
+ callout(P,[14,9,-29],1320,1400,'<b>MIDI out jack</b>','r');
+ callout(P,[32,9,-27],1320,1490,'<b>MIDI in jack</b>','r');
+ callout(P,[31,7,-13],1320,1590,'<b>MIDI board</b><br><span>optocoupler, 33 Ω, 10 Ω, 220 Ω</span>','r');
+ callout(P,[-1,8,-8],1320,1720,'<b>Battery leads</b><br><span>red + via switch, black −</span>','r');
+ callout(P,[64,9.5,29],1320,1880,'<b>Screw boss</b> <span>× 4</span>','r');}
+document.title='done';
+</script></body></html>
